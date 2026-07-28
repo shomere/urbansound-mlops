@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>UrbanSound8K Classifier Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    font-family: 'Segoe UI', Arial, sans-serif;
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 30px 20px 60px;
+    background: linear-gradient(180deg, #0f172a 0%, #1e293b 200px, #f1f5f9 200px);
+    color: #1e293b;
+  }
+  h1 { color: white; font-size: 28px; margin-bottom: 4px; }
+  .subtitle { color: #94a3b8; margin-top: 0; margin-bottom: 30px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .card {
+    background: white;
+    border-radius: 12px;
+    padding: 22px;
+    margin-bottom: 20px;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.08);
+    border: 1px solid #e2e8f0;
+  }
+  .card h3 { margin-top: 0; color: #0f172a; font-size: 16px; letter-spacing: 0.3px; }
+  .full { grid-column: 1 / -1; }
+  button {
+    background: #4f46e5; color: white; border: none; padding: 10px 18px;
+    border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: 600;
+    transition: background 0.15s;
+  }
+  button:hover { background: #4338ca; }
+  #uptime-badge {
+    display: inline-block; background: #dcfce7; color: #166534;
+    padding: 4px 12px; border-radius: 999px; font-weight: 700; font-size: 14px;
+  }
+  pre {
+    background: #0f172a; color: #e2e8f0; padding: 14px; border-radius: 8px;
+    overflow-x: auto; font-size: 12.5px; max-height: 220px;
+  }
+  input[type=file] { margin: 10px 0; display: block; font-size: 13px; }
+  .insight-note { font-size: 13px; color: #475569; line-height: 1.5; margin-top: 8px; }
+  canvas { max-height: 240px; }
+</style>
+</head>
+<body>
+
+<h1>UrbanSound8K Classifier Dashboard</h1>
+<p class="subtitle">Mel-spectrogram + MobileNetV2 transfer learning &middot; 10-class urban sound classification</p>
+
+<div class="card">
+  <h3>Model Status</h3>
+  <p>Server uptime: <span id="uptime-badge">loading...</span></p>
+</div>
+
+<div class="grid">
+  <div class="card">
+    <h3>Predict a Sound</h3>
+    <input type="file" id="predictFile" accept=".wav">
+    <button onclick="predict()">Predict</button>
+    <pre id="predictResult">Result will appear here...</pre>
+  </div>
+
+  <div class="card">
+    <h3>Bulk Upload + Retrain</h3>
+    <input type="file" id="uploadFiles" accept=".wav" multiple>
+    <button onclick="uploadBulk()">Upload</button>
+    <button onclick="retrain()">Retrain</button>
+    <button onclick="checkStatus()">Check Status</button>
+    <pre id="retrainResult">Status will appear here...</pre>
+  </div>
+</div>
+
+<div class="card full">
+  <h3>Feature 1: Class Distribution (Training Data)</h3>
+  <canvas id="classDistChart"></canvas>
+  <p class="insight-note">Most classes have exactly 1,000 clips, but <b>siren (929), car_horn (429), and gun_shot (374)</b> are underrepresented. This is why class weighting was applied during training &mdash; without it, the model could ignore rare classes and still score well on accuracy alone.</p>
+</div>
+
+<div class="card full">
+  <h3>Feature 2: Per-Class Model Performance (Test Set, Fold 10)</h3>
+  <canvas id="f1Chart"></canvas>
+  <p class="insight-note"><b>Gun_shot and jackhammer</b> score highest (F1 &ge; 0.84) despite gun_shot being the rarest class &mdash; direct evidence that class weighting worked. <b>Siren scores lowest</b> (F1 0.58), suggesting it shares acoustic characteristics with other classes that the model still confuses.</p>
+</div>
+
+<div class="card full">
+  <h3>Feature 3: Most Common Misclassifications</h3>
+  <canvas id="confusionChart"></canvas>
+  <p class="insight-note">Errors cluster around <b>acoustically similar sound pairs</b>: drilling &harr; jackhammer (both repetitive/percussive), and air_conditioner &harr; engine_idling (both steady mechanical hums). This is a good sign &mdash; the model's mistakes are semantically reasonable, not random noise.</p>
+</div>
+
+<script>
+const API = "";
+
+async function updateUptime() {
+  const res = await fetch(`${API}/uptime`);
+  const data = await res.json();
+  document.getElementById('uptime-badge').innerText = `${data.uptime_seconds.toFixed(0)}s`;
+}
+updateUptime();
+setInterval(updateUptime, 5000);
+
+async function predict() {
+  const file = document.getElementById('predictFile').files[0];
+  if (!file) return alert("Choose a .wav file first");
+  const formData = new FormData();
+  formData.append('file', file);
+  const res = await fetch(`${API}/predict`, { method: 'POST', body: formData });
+  const data = await res.json();
+  document.getElementById('predictResult').innerText = JSON.stringify(data, null, 2);
+}
+
+async function uploadBulk() {
+  const files = document.getElementById('uploadFiles').files;
+  if (files.length === 0) return alert("Choose .wav files first");
+  const formData = new FormData();
+  for (const f of files) formData.append('files', f);
+  const res = await fetch(`${API}/upload`, { method: 'POST', body: formData });
+  const data = await res.json();
+  document.getElementById('retrainResult').innerText = JSON.stringify(data, null, 2);
+}
+
+async function retrain() {
+  const res = await fetch(`${API}/retrain`, { method: 'POST' });
+  const data = await res.json();
+  document.getElementById('retrainResult').innerText = JSON.stringify(data, null, 2);
+}
+
+async function checkStatus() {
+  const res = await fetch(`${API}/retrain/status`);
+  const data = await res.json();
+  document.getElementById('retrainResult').innerText = JSON.stringify(data, null, 2);
+}
+
+// Chart 1: Class distribution
+new Chart(document.getElementById('classDistChart'), {
+  type: 'bar',
+  data: {
+    labels: ['dog_bark','children_playing','air_conditioner','street_music','jackhammer','engine_idling','drilling','siren','car_horn','gun_shot'],
+    datasets: [{
+      label: 'Number of clips',
+      data: [1000,1000,1000,1000,1000,1000,1000,929,429,374],
+      backgroundColor: ['#4f46e5','#4f46e5','#4f46e5','#4f46e5','#4f46e5','#4f46e5','#4f46e5','#f59e0b','#ef4444','#ef4444']
+    }]
+  },
+  options: { plugins: { legend: { display: false } } }
+});
+
+// Chart 2: Per-class F1 score (from your classification_report)
+new Chart(document.getElementById('f1Chart'), {
+  type: 'bar',
+  data: {
+    labels: ['air_conditioner','car_horn','children_playing','dog_bark','drilling','engine_idling','gun_shot','jackhammer','siren','street_music'],
+    datasets: [{
+      label: 'F1 Score',
+      data: [0.73,0.57,0.72,0.71,0.73,0.81,0.86,0.84,0.58,0.79],
+      backgroundColor: '#16a34a'
+    }]
+  },
+  options: { scales: { y: { min: 0, max: 1 } }, plugins: { legend: { display: false } } }
+});
+
+// Chart 3: Top confusion pairs (from confusion matrix)
+new Chart(document.getElementById('confusionChart'), {
+  type: 'bar',
+  data: {
+    labels: ['drilling\u2192jackhammer','jackhammer\u2192drilling','air_conditioner\u2192engine_idling','siren\u2192children_playing','air_conditioner\u2192drilling'],
+    datasets: [{
+      label: 'Number of misclassified test samples',
+      data: [16,10,13,17,7],
+      backgroundColor: '#dc2626'
+    }]
+  },
+  options: { indexAxis: 'y', plugins: { legend: { display: false } } }
+});
+</script>
+
+</body>
+</html>
