@@ -89,7 +89,7 @@
 <div class="card full">
   <h3>Feature 3: Most Common Misclassifications</h3>
   <canvas id="confusionChart"></canvas>
-  <p class="insight-note">Errors cluster around <b>acoustically similar sound pairs</b>: drilling &harr; jackhammer (both repetitive/percussive), and air_conditioner &harr; engine_idling (both steady mechanical hums). This is a good sign &mdash; the model's mistakes are semantically reasonable, not random noise.</p>
+  <p class="insight-note">The single biggest confusion is <b>engine_idling being misclassified as air_conditioner 48 times</b> &mdash; both are steady, continuous mechanical hums with very similar spectral patterns. Other errors cluster around acoustically similar pairs too: siren/children_playing (both have broad, noisy energy) and drilling/jackhammer (both repetitive percussive impacts). This shows the model's mistakes are semantically reasonable, not random noise.</p>
 </div>
 
 <script>
@@ -156,7 +156,7 @@ new Chart(document.getElementById('f1Chart'), {
     labels: ['air_conditioner','car_horn','children_playing','dog_bark','drilling','engine_idling','gun_shot','jackhammer','siren','street_music'],
     datasets: [{
       label: 'F1 Score',
-      data: [0.73,0.57,0.72,0.71,0.73,0.81,0.86,0.84,0.58,0.79],
+      data: [0.62,0.62,0.69,0.71,0.77,0.50,0.90,0.87,0.61,0.78],
       backgroundColor: '#16a34a'
     }]
   },
@@ -167,10 +167,10 @@ new Chart(document.getElementById('f1Chart'), {
 new Chart(document.getElementById('confusionChart'), {
   type: 'bar',
   data: {
-    labels: ['drilling\u2192jackhammer','jackhammer\u2192drilling','air_conditioner\u2192engine_idling','siren\u2192children_playing','air_conditioner\u2192drilling'],
+    labels: ['engine_idling\u2192air_conditioner','siren\u2192children_playing','air_conditioner\u2192engine_idling','dog_bark\u2192children_playing','drilling\u2192jackhammer'],
     datasets: [{
       label: 'Number of misclassified test samples',
-      data: [16,10,13,17,7],
+      data: [48,20,15,15,13],
       backgroundColor: '#dc2626'
     }]
   },
