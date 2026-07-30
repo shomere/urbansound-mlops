@@ -12,8 +12,8 @@ and evaluation, a FastAPI backend for prediction and retraining, a web dashboard
 visualizations, and deployment.
 
 ## Live Demo
-- **Video Demo:** [ADD YOUR YOUTUBE LINK HERE]
-- **Live URL:** [ADD YOUR NGROK OR DEPLOYED URL HERE] (note: this uses an ngrok tunnel;
+- **Video Demo:** https://youtube.com/live/IFaf2WNSnuQ?feature=share
+- **Live URL:** https://uncurled-strainer-lure.ngrok-free.dev  (note: this uses an ngrok tunnel;
   it is live only while the local server is running — see Setup below to run it yourself)
 
 ## Results Summary
@@ -79,9 +79,6 @@ Retraining loads the existing trained model's weights as a pretrained base (not 
 scratch), fine-tunes on newly uploaded data in a background task, saves the updated
 weights, and reloads them into the live serving model — so predictions reflect the
 retrained model immediately without a server restart.
-
-## Flood/Load Testing
-[ADD YOUR LOCUST RESULTS HERE IF COMPLETED, OR NOTE IF SKIPPED DUE TO TIME CONSTRAINTS]
 
 ## Known Limitations
 - Retraining demo uses very small sample batches (2-4 files) to demonstrate the mechanism
