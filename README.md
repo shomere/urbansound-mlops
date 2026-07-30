@@ -17,10 +17,10 @@ visualizations, and deployment.
   it is live only while the local server is running — see Setup below to run it yourself)
 
 ## Results Summary
-- **Test accuracy:** 74.19%
-- **Test F1 (weighted):** 0.7379
-- **Test Precision (weighted):** 0.7493
-- **Test Recall (weighted):** 0.7419
+- **Test accuracy:** 70.61%
+- **Test F1 (weighted):**  0.7009
+- **Test Precision (weighted):** 0.7228
+- **Test Recall (weighted):** 0.7061
 - Full breakdown, confusion matrix, and per-class metrics are in `notebook/urban_sound8k.ipynb`
 
 ## Project Structure
