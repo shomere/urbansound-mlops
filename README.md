@@ -49,7 +49,7 @@ urbansound_mlops/
 
 ### 1. Clone and install dependencies
 
-git clone [YOUR REPO URL]
+git clone https://github.com/shomere/urbansound-mlops
 cd urbansound_mlops
 python3 -m venv venv
 source venv/bin/activate
